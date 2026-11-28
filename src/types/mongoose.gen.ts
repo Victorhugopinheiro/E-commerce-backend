@@ -164,6 +164,10 @@ export type Product = {
   reviews: any[];
   franchise?: string;
   characteristics?: any[];
+  video?: {
+    url: string;
+    placement: "gallery" | "description";
+  };
   _id: string;
 };
 

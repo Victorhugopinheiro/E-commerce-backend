@@ -4,7 +4,11 @@ import AddProductService, {
   AddProductError,
   ProductCharacteristic,
   ProductModelInput,
+  ProductVideo,
+  VideoPlacement,
 } from "../../services/product/add-product-service";
+
+const MAX_VIDEO_SIZE_BYTES = 30 * 1024 * 1024;
 
 function parseCharacteristics(value: unknown): ProductCharacteristic[] {
   let raw: unknown = value;
@@ -106,6 +110,30 @@ async function uploadImages(files: Express.Multer.File[]): Promise<string[]> {
   );
 }
 
+function readVideoPlacement(value: unknown): VideoPlacement | undefined {
+  if (value == null || value === "") return undefined;
+  if (value === "gallery" || value === "description") return value;
+  throw new AddProductError("Posição do vídeo inválida");
+}
+
+async function uploadVideo(
+  file: Express.Multer.File,
+  placement: VideoPlacement
+): Promise<ProductVideo> {
+  if (!file.mimetype.startsWith("video/")) {
+    throw new AddProductError("Selecione um arquivo de vídeo");
+  }
+  if (file.size > MAX_VIDEO_SIZE_BYTES) {
+    throw new AddProductError("O vídeo deve ter no máximo 30MB");
+  }
+
+  const result = await cloudinary.uploader.upload(file.path, {
+    resource_type: "video",
+  });
+
+  return { url: result.secure_url, placement };
+}
+
 class AddProductController {
   async handle(req: Request, res: Response) {
     try {
@@ -121,6 +149,7 @@ class AddProductController {
         franchise,
         characteristics,
         models,
+        videoPlacement,
       } = req.body;
 
       const galleryFiles = [
@@ -142,6 +171,16 @@ class AddProductController {
         }
       } else if (modelFiles.length > 0) {
         throw new AddProductError("Cada modelo precisa de uma foto");
+      }
+
+      const videoFile = filesFrom(req.files, "video")[0];
+      const placement = readVideoPlacement(videoPlacement);
+      let video: ProductVideo | undefined;
+      if (videoFile) {
+        if (!placement) {
+          throw new AddProductError("Escolha onde o vídeo será exibido");
+        }
+        video = await uploadVideo(videoFile, placement);
       }
 
       const imagesUrl = await uploadImages(galleryFiles);
@@ -181,6 +220,7 @@ class AddProductController {
         franchise,
         characteristics: parsedCharacteristics,
         models: parsedModels,
+        video,
       });
 
       res.json({ success: true, message: "Produto adicionado com sucesso" });

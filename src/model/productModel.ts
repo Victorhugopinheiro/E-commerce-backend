@@ -59,6 +59,20 @@ const productSchema = new mongoose.Schema({
     type: Array,
     required: false,
   },
+  video: {
+    type: new mongoose.Schema(
+      {
+        url: { type: String, required: true },
+        placement: {
+          type: String,
+          enum: ["gallery", "description"],
+          required: true,
+        },
+      },
+      { _id: false }
+    ),
+    required: false,
+  },
 });
 
 const productModel =

@@ -12,6 +12,13 @@ export type ProductModelInput = {
   price: number;
 };
 
+export type VideoPlacement = "gallery" | "description";
+
+export type ProductVideo = {
+  url: string;
+  placement: VideoPlacement;
+};
+
 interface ProductProps {
   name: string;
   description: string;
@@ -26,6 +33,7 @@ interface ProductProps {
   characteristics?: ProductCharacteristic[];
   models?: ProductModelInput[];
   productPriceProvided?: boolean;
+  video?: ProductVideo;
 }
 
 export class AddProductError extends Error {
@@ -80,6 +88,7 @@ class AddProductService {
     characteristics,
     models,
     productPriceProvided,
+    video,
   }: ProductProps) {
     const normalizedModels =
       models && models.length > 0 ? normalizeModels(models) : [];
@@ -132,6 +141,20 @@ class AddProductService {
         franchise: trimmedFranchise || undefined,
         characteristics: characteristics ?? [],
       };
+
+      if (video) {
+        const url = video.url?.trim();
+        if (!url) {
+          throw new AddProductError("Vídeo inválido");
+        }
+        if (
+          video.placement !== "gallery" &&
+          video.placement !== "description"
+        ) {
+          throw new AddProductError("Posição do vídeo inválida");
+        }
+        product.video = { url, placement: video.placement };
+      }
 
       if (hasModels) {
         product.models = normalizedModels;

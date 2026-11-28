@@ -20,6 +20,7 @@ const uploadProductImages = (
     { name: "image3", maxCount: 1 },
     { name: "image4", maxCount: 1 },
     { name: "modelImages", maxCount: 30 },
+    { name: "video", maxCount: 1 },
   ])(req, res, (err: unknown) => {
     if (err) {
       return res.status(400).json({
