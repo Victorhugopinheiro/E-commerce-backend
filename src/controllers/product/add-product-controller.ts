@@ -10,6 +10,30 @@ import AddProductService, {
 
 const MAX_VIDEO_SIZE_BYTES = 30 * 1024 * 1024;
 
+function parseBenefits(value: unknown): string[] {
+  let raw: unknown = value;
+
+  if (typeof value === "string") {
+    if (!value.trim()) return [];
+    try {
+      raw = JSON.parse(value);
+    } catch {
+      throw new AddProductError("Benefícios inválidos");
+    }
+  }
+
+  if (raw == null) return [];
+  if (!Array.isArray(raw)) {
+    throw new AddProductError("Benefícios inválidos");
+  }
+
+  return raw.flatMap((item) => {
+    if (typeof item !== "string") return [];
+    const benefit = item.trim();
+    return benefit ? [benefit] : [];
+  });
+}
+
 function parseCharacteristics(value: unknown): ProductCharacteristic[] {
   let raw: unknown = value;
 
@@ -148,6 +172,7 @@ class AddProductController {
         bestSellers,
         franchise,
         characteristics,
+        benefits,
         models,
         videoPlacement,
       } = req.body;
@@ -204,6 +229,7 @@ class AddProductController {
 
       const isBestseller = bestseller === "true" || bestSellers === "true";
       const parsedCharacteristics = parseCharacteristics(characteristics);
+      const parsedBenefits = parseBenefits(benefits);
 
       const newProductService = new AddProductService();
       await newProductService.execute({
@@ -219,6 +245,7 @@ class AddProductController {
         date: Date.now(),
         franchise,
         characteristics: parsedCharacteristics,
+        benefits: parsedBenefits,
         models: parsedModels,
         video,
       });

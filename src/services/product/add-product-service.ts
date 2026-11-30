@@ -31,6 +31,7 @@ interface ProductProps {
   date: number;
   franchise?: string;
   characteristics?: ProductCharacteristic[];
+  benefits?: string[];
   models?: ProductModelInput[];
   productPriceProvided?: boolean;
   video?: ProductVideo;
@@ -86,6 +87,7 @@ class AddProductService {
     date,
     franchise,
     characteristics,
+    benefits,
     models,
     productPriceProvided,
     video,
@@ -140,6 +142,7 @@ class AddProductService {
         date,
         franchise: trimmedFranchise || undefined,
         characteristics: characteristics ?? [],
+        benefits: benefits ?? [],
       };
 
       if (video) {

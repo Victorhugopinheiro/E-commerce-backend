@@ -59,6 +59,11 @@ const productSchema = new mongoose.Schema({
     type: Array,
     required: false,
   },
+  benefits: {
+    type: [String],
+    required: false,
+    default: [],
+  },
   video: {
     type: new mongoose.Schema(
       {

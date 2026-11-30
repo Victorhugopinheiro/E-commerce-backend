@@ -164,6 +164,7 @@ export type Product = {
   reviews: any[];
   franchise?: string;
   characteristics?: any[];
+  benefits?: string[];
   video?: {
     url: string;
     placement: "gallery" | "description";
