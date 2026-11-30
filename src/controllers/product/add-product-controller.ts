@@ -231,6 +231,9 @@ class AddProductController {
       const parsedCharacteristics = parseCharacteristics(characteristics);
       const parsedBenefits = parseBenefits(benefits);
 
+      console.log("Images URL: CONTROLLER", imagesUrl);
+      console.log("Model Images: CONTROLLER", modelImages);
+
       const newProductService = new AddProductService();
       await newProductService.execute({
         name,

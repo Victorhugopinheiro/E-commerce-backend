@@ -29,6 +29,13 @@ class CreateReviewController {
         mediaUrl = result.secure_url;
       }
 
+      console.log(mediaUrl);
+      console.log(mediaType);
+      console.log(userName);
+      console.log(message);
+      console.log(productId);
+      console.log(platform);
+
       let userImageUrl: string | undefined;
       if (userImageFile) {
         const result = await cloudinary.uploader.upload(userImageFile.path, {
@@ -59,12 +66,10 @@ class CreateReviewController {
           .status(error.statusCode)
           .json({ success: false, message: error.message });
       }
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "Erro interno ao adicionar avaliação",
-        });
+      return res.status(500).json({
+        success: false,
+        message: "Erro interno ao adicionar avaliação",
+      });
     }
   }
 }

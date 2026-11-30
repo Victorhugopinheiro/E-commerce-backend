@@ -169,6 +169,8 @@ class AddProductService {
         product.image = gallery;
       }
 
+      console.log("Product: SERVICE", product);
+
       const newProduct = new productModel(product);
       await newProduct.save();
 
