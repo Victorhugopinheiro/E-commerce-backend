@@ -14,7 +14,7 @@
  * ```
  */
 export type Address = {
-  userId: User["_id"] | User;
+  userId: user["_id"] | user;
   street: string;
   city: string;
   state: string;
@@ -144,6 +144,19 @@ export type ProductModelField = {
 };
 
 /**
+ * Lean version of ProductVideoDocument
+ *
+ * This has all Mongoose getters & functions removed. This type will be returned from `ProductDocument.toObject()`.
+ * ```
+ * const productObject = product.toObject();
+ * ```
+ */
+export type ProductVideo = {
+  url: string;
+  placement: "gallery" | "description";
+};
+
+/**
  * Lean version of ProductDocument
  *
  * This has all Mongoose getters & functions removed. This type will be returned from `ProductDocument.toObject()`. To avoid conflicts with model names, use the type alias `ProductObject`.
@@ -165,10 +178,7 @@ export type Product = {
   franchise?: string;
   characteristics?: any[];
   benefits?: string[];
-  video?: {
-    url: string;
-    placement: "gallery" | "description";
-  };
+  video?: ProductVideo;
   _id: string;
 };
 
@@ -181,8 +191,8 @@ export type Product = {
  * ```
  */
 export type PurchaseIdentity = {
-  orderId: Order["_id"] | Order;
-  userId?: User["_id"] | User;
+  orderId: order["_id"] | order;
+  userId?: user["_id"] | user;
   guestId?: string;
   fullName: string;
   email: string;
@@ -202,7 +212,7 @@ export type PurchaseIdentity = {
  * ```
  */
 export type Review = {
-  productId: Product["_id"] | Product;
+  productId: product["_id"] | product;
   message: string;
   platform: string;
   mediaUrl?: string;
@@ -224,7 +234,7 @@ export type Review = {
  * ```
  */
 export type UserIdentification = {
-  userId?: User["_id"] | User;
+  userId?: user["_id"] | user;
   userCpf: string;
   firstName: string;
   lastName: string;

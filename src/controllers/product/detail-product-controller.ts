@@ -7,7 +7,7 @@ interface ReqRequest {
 
 class DetailProductController {
   async handle(req: Request, res: Response) {
-    const { productId } = req.params;
+    const { productId } = req.query;
 
     if (!productId) {
       return res
@@ -16,7 +16,9 @@ class DetailProductController {
     }
 
     const serviceDetailProduct = new DetailProductService();
-    const resultDetailProduct = await serviceDetailProduct.execute(productId);
+    const resultDetailProduct = await serviceDetailProduct.execute(
+      productId! as string
+    );
 
     return res.json(resultDetailProduct);
   }
