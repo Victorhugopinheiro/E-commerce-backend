@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import productModel from "../../model/productModel";
 import CartItem from "../../types/cart";
 import { readModels, trimToAbsent } from "../product/resolve-purchase-line";
@@ -16,7 +17,7 @@ export async function presentStoredLines(storedItems: unknown[]) {
         ? rawItem.productId
         : "";
 
-    if (!productId) {
+    if (!productId || !mongoose.isValidObjectId(productId)) {
       continue;
     }
 
