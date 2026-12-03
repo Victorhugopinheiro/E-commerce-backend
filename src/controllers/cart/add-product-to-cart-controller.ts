@@ -14,6 +14,13 @@ class AddProductToCartController {
 
     const { productId, quantity, size, model, name } = req.body ?? {};
 
+    const amount = Number(quantity);
+    if (!Number.isInteger(amount) || amount < 1) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Quantidade inválida" });
+    }
+
     if (!productId || !quantity) {
       if (shopper.kind === "guest") rememberGuest(res, shopper.guestId);
       return res
