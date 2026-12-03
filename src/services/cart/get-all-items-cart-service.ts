@@ -5,7 +5,7 @@ import {
   openGuestCart,
   writeGuestCart,
 } from "../guest/guest-cart-store";
-import { presentStoredLines } from "./present-cart-lines";
+import { presentStoredLines, sumCartTotal } from "./present-cart-lines";
 
 class GetAllItemsCartService {
   async execute(shopper: Shopper) {
@@ -28,7 +28,7 @@ class GetAllItemsCartService {
         await userModel.findByIdAndUpdate(shopper.userId, { cartData: kept });
       }
 
-      return { success: true, cart };
+      return { success: true, cart, total: sumCartTotal(cart) };
     } catch (err) {
       console.error(err);
       return { success: false, message: "Erro no servidor", err };
@@ -47,7 +47,12 @@ class GetAllItemsCartService {
         await writeGuestCart(opened.guestId, kept as typeof opened.lines);
       }
 
-      return { success: true, cart, guestId: opened.guestId };
+      return {
+        success: true,
+        cart,
+        total: sumCartTotal(cart),
+        guestId: opened.guestId,
+      };
     } catch (err) {
       if (err instanceof GuestCartUnavailableError) {
         return {

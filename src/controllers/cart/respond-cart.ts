@@ -6,6 +6,7 @@ type CartResult = {
   success: boolean;
   message?: string;
   cart?: unknown;
+  total?: number;
   unavailable?: boolean;
   guestId?: string;
   err?: unknown;

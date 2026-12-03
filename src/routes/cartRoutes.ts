@@ -12,6 +12,6 @@ router.delete(
   resolveBuyer,
   new RemoveProductCartController().handle
 );
-router.post("/items", resolveBuyer, new GetAllItemsCartController().handle);
+router.get("/items", resolveBuyer, new GetAllItemsCartController().handle);
 
 export default router;

@@ -51,3 +51,13 @@ export async function presentStoredLines(storedItems: unknown[]) {
 
   return { kept, cart };
 }
+
+export function sumCartTotal(cart: CartItem[]): number {
+  const total = cart.reduce((sum, item) => {
+    const price = typeof item.price === "number" ? item.price : 0;
+    const quantity = typeof item.quantity === "number" ? item.quantity : 0;
+    return sum + price * quantity;
+  }, 0);
+
+  return Math.round(total * 100) / 100;
+}
