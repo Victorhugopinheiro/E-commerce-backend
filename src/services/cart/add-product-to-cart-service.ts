@@ -32,6 +32,7 @@ type CartResult = {
 
 type LineInput = {
   productId: string;
+  quantity: number;
   size?: string;
   model?: string;
   name?: string;
@@ -41,15 +42,22 @@ class AddProductToCartService {
   async execute({
     shopper,
     productId,
+    quantity,
     size,
     model,
     name,
   }: AddProductToCartProps): Promise<CartResult> {
     try {
+      const amount = Number(quantity);
+      if (!Number.isInteger(amount) || amount < 1) {
+        return { success: false, message: "Quantidade inválida" };
+      }
+
       if (shopper.kind === "guest") {
         return await this.addForGuest({
           shopper,
           productId,
+          quantity: amount,
           size,
           model,
           name,
@@ -80,6 +88,7 @@ class AddProductToCartService {
         : [];
       const cart = addLine(lines, {
         productId,
+        quantity: amount,
         size: resolved.line.size,
         model: resolved.line.model,
         name,
@@ -112,12 +121,14 @@ class AddProductToCartService {
   private async addForGuest({
     shopper,
     productId,
+    quantity,
     size,
     model,
     name,
   }: {
     shopper: Extract<Shopper, { kind: "guest" }>;
     productId: string;
+    quantity: number;
     size?: string;
     model?: string;
     name?: string;
@@ -148,6 +159,7 @@ class AddProductToCartService {
 
       const cart = addLine(opened.lines, {
         productId,
+        quantity,
         size: resolved.line.size,
         model: resolved.line.model,
         name,
@@ -189,7 +201,7 @@ function addLine(lines: CartItem[], input: LineInput) {
   if (index === -1) {
     cart.push({
       productId: input.productId,
-      quantity: 1,
+      quantity: input.quantity,
       size: input.size,
       model: input.model,
       name: input.name,
@@ -200,7 +212,9 @@ function addLine(lines: CartItem[], input: LineInput) {
   const stored = Number(cart[index].quantity);
   cart[index] = {
     ...cart[index],
-    quantity: Number.isFinite(stored) ? stored + 1 : 1,
+    quantity: Number.isFinite(stored)
+      ? stored + input.quantity
+      : input.quantity,
   };
   return cart;
 }
