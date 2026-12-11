@@ -60,6 +60,48 @@ export type CheckoutInput = {
   phone?: string;
   shippingServiceId?: string | number;
   shippingAddress?: CheckoutAddressInput;
+  cardNumber?: string;
+  cardName?: string;
+  cardExpiry?: string;
+  cardCvv?: string;
+  installmentCount?: unknown;
+  remoteIp?: string;
+};
+
+export type CheckoutFailure = {
+  success: false;
+  message: string;
+  guestId?: string;
+};
+
+export type CheckoutAddress = {
+  street: string;
+  number: string;
+  neighborhood: string;
+  complement?: string;
+  city: string;
+  state: string;
+  zipCode: string;
+  country: string;
+  ibgeCode: string;
+  phone: string;
+};
+
+export type CheckoutEvaluation = {
+  success: true;
+  paymentMethod: string;
+  identity: CheckoutIdentity;
+  orderItems: PricedOrderItem[];
+  shipping: CheckoutShipping;
+  shippingAddress: CheckoutAddress;
+  totalAmount: number;
+  account: CheckoutAccount | null;
+  guestId?: string;
+  orderUserId?: string;
+  orderGuestId?: string;
+  identityUserId?: string;
+  identityGuestId?: string;
+  cartShopper?: Shopper;
 };
 
 type StoredUser = {
@@ -96,6 +138,14 @@ async function activeGuestId(shopper: Extract<Shopper, { kind: "guest" }>) {
 
 class PrepareCheckoutService {
   async execute(input: CheckoutInput) {
+    const evaluated = await this.evaluate(input);
+    if (!evaluated.success) return evaluated;
+    return this.persist(evaluated);
+  }
+
+  async evaluate(
+    input: CheckoutInput
+  ): Promise<CheckoutEvaluation | CheckoutFailure> {
     const visitorId =
       input.shopper.kind === "guest"
         ? await activeGuestId(input.shopper)
@@ -191,7 +241,7 @@ class PrepareCheckoutService {
       input.shopper.kind === "user" ? input.shopper.userId : undefined;
     const identityGuestId = resolvedGuestId;
 
-    const shippingAddress = {
+    const shippingAddress: CheckoutAddress = {
       street,
       number,
       neighborhood,
@@ -211,61 +261,88 @@ class PrepareCheckoutService {
       price: shippingPrice,
       deadline: selected.deadline,
     };
+    const cartShopper: Shopper | undefined = resolvedGuestId
+      ? { kind: "guest", guestId: resolvedGuestId, cookieExisted: true }
+      : input.shopper.kind === "user"
+        ? input.shopper
+        : undefined;
 
-    const order = await orderModel.create({
-      ...(orderUserId ? { userId: orderUserId } : {}),
-      ...(orderGuestId ? { guestId: orderGuestId } : {}),
-      items: priced.orderItems.map(({ name: _name, ...item }) => item),
-      totalAmount,
-      shippingAddress,
-      shipping,
+    return {
+      success: true as const,
       paymentMethod,
+      identity: {
+        fullName,
+        email,
+        cpf: cpfValue,
+        phone,
+      },
+      orderItems: priced.orderItems,
+      shipping,
+      shippingAddress,
+      totalAmount,
+      account,
+      guestId: resolvedGuestId,
+      orderUserId,
+      orderGuestId,
+      identityUserId,
+      identityGuestId,
+      cartShopper,
+    };
+  }
+
+  async persist(
+    evaluation: CheckoutEvaluation,
+    options?: { clearCart?: boolean }
+  ) {
+    const order = await orderModel.create({
+      ...(evaluation.orderUserId ? { userId: evaluation.orderUserId } : {}),
+      ...(evaluation.orderGuestId ? { guestId: evaluation.orderGuestId } : {}),
+      items: evaluation.orderItems.map(({ name: _name, ...item }) => item),
+      totalAmount: evaluation.totalAmount,
+      shippingAddress: evaluation.shippingAddress,
+      shipping: evaluation.shipping,
+      paymentMethod: evaluation.paymentMethod,
       status: "pending",
       paymentStatus: "pending",
       date: Date.now(),
     });
 
-    const identity: CheckoutIdentity = {
-      fullName,
-      email,
-      cpf: cpfValue,
-      phone,
-    };
-
     try {
       await purchaseIdentityModel.create({
         orderId: order._id,
-        ...(identityUserId ? { userId: identityUserId } : {}),
-        ...(identityGuestId ? { guestId: identityGuestId } : {}),
-        ...identity,
+        ...(evaluation.identityUserId
+          ? { userId: evaluation.identityUserId }
+          : {}),
+        ...(evaluation.identityGuestId
+          ? { guestId: evaluation.identityGuestId }
+          : {}),
+        ...evaluation.identity,
       });
     } catch (error) {
       await orderModel.findByIdAndDelete(order._id);
       console.error(error);
-      return fail("Erro no servidor", visitorId);
+      return fail("Erro no servidor", evaluation.guestId);
     }
 
-    try {
-      if (resolvedGuestId) {
+    if (options?.clearCart !== false && evaluation.cartShopper) {
+      try {
         await removePurchasedLines(
-          { kind: "guest", guestId: resolvedGuestId, cookieExisted: true },
-          priced.orderItems
+          evaluation.cartShopper,
+          evaluation.orderItems
         );
-      } else if (input.shopper.kind === "user") {
-        await removePurchasedLines(input.shopper, priced.orderItems);
+      } catch (error) {
+        console.error("Falha ao limpar o carrinho depois do pedido", error);
       }
-    } catch (error) {
-      console.error("Falha ao limpar o carrinho depois do pedido", error);
     }
 
     return {
       success: true as const,
       order,
-      identity,
-      orderItems: priced.orderItems as PricedOrderItem[],
-      shipping,
-      account,
-      guestId: resolvedGuestId,
+      identity: evaluation.identity,
+      orderItems: evaluation.orderItems,
+      shipping: evaluation.shipping,
+      account: evaluation.account,
+      guestId: evaluation.guestId,
     };
   }
 }

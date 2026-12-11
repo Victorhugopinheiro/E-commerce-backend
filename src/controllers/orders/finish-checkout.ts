@@ -9,6 +9,17 @@ type CheckoutResult = {
   message?: string;
 };
 
+function payerIp(req: Request) {
+  const forwarded = req.headers["x-forwarded-for"];
+  const header = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+  if (typeof header === "string" && header.trim()) {
+    const hop = header.split(",")[0]?.trim();
+    if (hop) return hop;
+  }
+  const ip = req.ip?.trim();
+  return ip || undefined;
+}
+
 export function checkoutInputFromRequest(req: Request): CheckoutInput | null {
   if (!req.shopper) return null;
   const body = req.body ?? {};
@@ -22,6 +33,12 @@ export function checkoutInputFromRequest(req: Request): CheckoutInput | null {
     phone: body.phone,
     shippingServiceId: body.shippingServiceId,
     shippingAddress: body.shippingAddress,
+    cardNumber: body.cardNumber,
+    cardName: body.cardName,
+    cardExpiry: body.cardExpiry,
+    cardCvv: body.cardCvv,
+    installmentCount: body.installmentCount,
+    remoteIp: payerIp(req),
   };
 }
 

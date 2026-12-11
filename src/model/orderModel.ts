@@ -36,6 +36,8 @@ export interface IOrder extends Document {
   paymentStatus: "pending" | "paid" | "failed" | "refunded";
   checkoutUrl?: string;
   checkoutId?: string;
+  paymentId?: string;
+  pixQrCodeId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -86,6 +88,8 @@ const OrderSchema = new Schema(
     date: { type: Number, required: true },
     checkoutUrl: { type: String },
     checkoutId: { type: String },
+    paymentId: { type: String, index: true },
+    pixQrCodeId: { type: String, index: true },
     checkoutStatus: {
       type: String,
       enum: ["pending", "paid", "failed"],
