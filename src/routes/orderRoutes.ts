@@ -7,6 +7,7 @@ import { resolveBuyer } from "../middleware/resolveBuyer";
 import { authMiddleware } from "../middleware/adminMiddlewere";
 import ChangeOrderStatusController from "../controllers/orders/change-order-status-controller";
 import CreateOrderAsaasController from "../controllers/orders/create-order-asaas-controller";
+import CardInstallmentsController from "../controllers/orders/card-installments-controller";
 
 const router = Router();
 
@@ -15,6 +16,11 @@ router.post(
   "/create-asaas",
   resolveBuyer,
   new CreateOrderAsaasController().handle
+);
+router.post(
+  "/card-installments",
+  resolveBuyer,
+  new CardInstallmentsController().handle
 );
 router.post("/list", authMiddleware, new GetAllOrdersController().handle);
 router.post(

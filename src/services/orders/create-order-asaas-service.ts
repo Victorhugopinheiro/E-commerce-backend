@@ -10,6 +10,7 @@ import AsaasPaymentClient, {
   AsaasChargeRequest,
   AsaasPayment,
 } from "./asaas-payment-client";
+import CardInstallmentService from "./card-installment-service";
 import { removePurchasedLines } from "./remove-purchased-lines";
 import PrepareCheckoutService, {
   CheckoutAccount,
@@ -395,9 +396,31 @@ class CreateOrderAsaasService {
       return { success: false as const, message: CHARGE_REFUSAL, guestId };
     }
 
-    const created = await this.client.createPayment(
-      this.chargeBody(order, customer.id, identity, card)
+    const installment =
+      method === "CREDIT_CARD" && card && card.installmentCount >= 2
+        ? await new CardInstallmentService().chargedTotal(
+            order.totalAmount,
+            card.installmentCount
+          )
+        : null;
+    if (installment && !installment.ok) {
+      await this.discard(order._id);
+      return { success: false as const, message: CHARGE_REFUSAL, guestId };
+    }
+
+    const body = this.chargeBody(
+      order,
+      customer.id,
+      identity,
+      card,
+      installment && installment.ok ? installment.charged : undefined
     );
+    if (!body) {
+      await this.discard(order._id);
+      return { success: false as const, message: CHARGE_REFUSAL, guestId };
+    }
+
+    const created = await this.client.createPayment(body);
     if (created.outcome === "inconclusive") {
       return { success: false as const, message: SERVER_ERROR, guestId };
     }
@@ -415,7 +438,18 @@ class CreateOrderAsaasService {
       return { success: false as const, message: CARD_REFUSAL, guestId };
     }
 
-    return this.finishWithPayment(order, created.data, cartShopper, guestId);
+    return this.finishWithPayment(
+      order,
+      created.data,
+      cartShopper,
+      guestId,
+      installment && installment.ok && card
+        ? {
+            installmentCount: card.installmentCount,
+            chargedAmount: installment.charged,
+          }
+        : undefined
+    );
   }
 
   private async issuePixQr(
@@ -464,8 +498,9 @@ class CreateOrderAsaasService {
     order: IOrder,
     customerId: string,
     identity: ChargeIdentity,
-    card: CardDraft | null
-  ): AsaasChargeRequest {
+    card: CardDraft | null,
+    installmentTotal?: number
+  ): AsaasChargeRequest | null {
     const method = methodOf(order.paymentMethod);
     const billingType =
       method === "BOLETO" || method === "CREDIT_CARD" ? method : "PIX";
@@ -486,8 +521,9 @@ class CreateOrderAsaasService {
 
     if (billingType === "CREDIT_CARD" && card) {
       if (card.installmentCount >= 2) {
+        if (installmentTotal === undefined) return null;
         body.installmentCount = card.installmentCount;
-        body.totalValue = order.totalAmount;
+        body.totalValue = installmentTotal;
       } else {
         body.value = order.totalAmount;
       }
@@ -544,7 +580,8 @@ class CreateOrderAsaasService {
     order: IOrder,
     payment: AsaasPayment,
     cartShopper: Shopper | undefined,
-    guestId?: string
+    guestId?: string,
+    installment?: { installmentCount: number; chargedAmount: number }
   ) {
     const view = await this.viewOf(order, payment);
     if (!view) {
@@ -552,6 +589,10 @@ class CreateOrderAsaasService {
     }
 
     order.paymentId = payment.id;
+    if (installment && installment.installmentCount >= 2) {
+      order.installmentCount = installment.installmentCount;
+      order.chargedAmount = installment.chargedAmount;
+    }
     await order.save();
     await this.clearOrderLines(cartShopper, order.items);
 
