@@ -30,6 +30,14 @@ export type AsaasIdentification = {
   barCode: string;
 };
 
+export type AsaasCardSimulation = {
+  value: number;
+  netValue: number;
+  feePercentage: number;
+  operationFee: number;
+  installmentValue?: number;
+};
+
 export type AsaasChargeRequest = {
   customer: string;
   billingType: "PIX" | "BOLETO" | "CREDIT_CARD";
@@ -73,6 +81,51 @@ function hasErrors(value: unknown) {
 
 function text(value: unknown) {
   return typeof value === "string" && value.trim() ? value : undefined;
+}
+
+function finiteNumber(value: unknown) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  return value;
+}
+
+function rate(value: unknown) {
+  const numeric = finiteNumber(value);
+  if (numeric === undefined || numeric < 0 || numeric >= 100) return undefined;
+  return numeric;
+}
+
+function feeAmount(value: unknown) {
+  const numeric = finiteNumber(value);
+  if (numeric === undefined || numeric < 0) return undefined;
+  return numeric;
+}
+
+function cardSimulationFrom(value: unknown): AsaasCardSimulation | null {
+  const record = asRecord(value);
+  const creditCard = asRecord(record?.creditCard);
+  if (!record || !creditCard) return null;
+  const amount = feeAmount(record.value);
+  const netValue = feeAmount(creditCard.netValue);
+  const feePercentage = rate(creditCard.feePercentage);
+  const operationFee = feeAmount(creditCard.operationFee);
+  if (
+    amount === undefined ||
+    netValue === undefined ||
+    feePercentage === undefined ||
+    operationFee === undefined
+  ) {
+    return null;
+  }
+  const installmentValue = feeAmount(
+    asRecord(creditCard.installment)?.paymentValue
+  );
+  return {
+    value: amount,
+    netValue,
+    feePercentage,
+    operationFee,
+    ...(installmentValue === undefined ? {} : { installmentValue }),
+  };
 }
 
 function paymentFrom(value: unknown): AsaasPayment | null {
@@ -231,6 +284,21 @@ class AsaasPaymentClient {
 
   async deletePayment(id: string) {
     await this.request("DELETE", `/payments/${encodeURIComponent(id)}`);
+  }
+
+  async simulateCardCharge(input: {
+    value: number;
+    installmentCount: number;
+  }): Promise<AsaasOutcome<AsaasCardSimulation>> {
+    const result = await this.request("POST", "/payments/simulate", {
+      value: Number(input.value.toFixed(2)),
+      installmentCount: input.installmentCount,
+      billingTypes: ["CREDIT_CARD"],
+    });
+    if (!result.ok) return { outcome: result.kind };
+    const simulation = cardSimulationFrom(result.body);
+    if (!simulation) return { outcome: "inconclusive" };
+    return { outcome: "ok", data: simulation };
   }
 
   private headers() {
