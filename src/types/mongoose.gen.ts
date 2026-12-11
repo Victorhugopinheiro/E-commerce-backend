@@ -14,7 +14,7 @@
  * ```
  */
 export type Address = {
-  userId: user["_id"] | user;
+  userId: User["_id"] | User;
   street: string;
   city: string;
   state: string;
@@ -123,6 +123,7 @@ export type Order = {
   date: number;
   checkoutUrl?: string;
   checkoutId?: string;
+  paymentId?: string;
   checkoutStatus?: "pending" | "paid" | "failed";
   _id: string;
   createdAt?: string;
@@ -191,8 +192,8 @@ export type Product = {
  * ```
  */
 export type PurchaseIdentity = {
-  orderId: order["_id"] | order;
-  userId?: user["_id"] | user;
+  orderId: Order["_id"] | Order;
+  userId?: User["_id"] | User;
   guestId?: string;
   fullName: string;
   email: string;
@@ -212,7 +213,7 @@ export type PurchaseIdentity = {
  * ```
  */
 export type Review = {
-  productId: product["_id"] | product;
+  productId: Product["_id"] | Product;
   message: string;
   platform: string;
   mediaUrl?: string;
@@ -234,7 +235,7 @@ export type Review = {
  * ```
  */
 export type UserIdentification = {
-  userId?: user["_id"] | user;
+  userId?: User["_id"] | User;
   userCpf: string;
   firstName: string;
   lastName: string;
