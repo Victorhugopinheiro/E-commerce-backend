@@ -2,6 +2,7 @@ import { NextFunction, Request, Response, Router } from "express";
 import AddProductController from "../controllers/product/add-product-controller";
 import { upload } from "../middleware/multer";
 import ListProductController from "../controllers/product/list-product-controller";
+import FilterProductController from "../controllers/product/filter-product-controller";
 import DeleteProductController from "../controllers/product/delete-product-controller";
 import DetailProductController from "../controllers/product/detail-product-controller";
 import HomeShowcaseController from "../controllers/product/home-showcase-controller";
@@ -40,6 +41,8 @@ router.post(
 );
 
 router.get("/list", new ListProductController().handle);
+
+router.get("/filter", new FilterProductController().handle);
 
 router.get("/showcase", new HomeShowcaseController().handle);
 
