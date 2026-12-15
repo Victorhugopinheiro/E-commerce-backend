@@ -1,3 +1,4 @@
+import { notifyOrderCreated } from "../mail/notify-order-email";
 import PrepareCheckoutService, {
   CheckoutInput,
 } from "./prepare-checkout-service";
@@ -8,6 +9,8 @@ class CreateOrderService {
     const prepared = await prepareCheckoutService.execute(input);
 
     if (!prepared.success) return prepared;
+
+    await notifyOrderCreated(String(prepared.order._id));
 
     return {
       success: true as const,
