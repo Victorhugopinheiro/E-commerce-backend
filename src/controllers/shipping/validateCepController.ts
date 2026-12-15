@@ -3,7 +3,10 @@ import ValidateCepService from "../../services/shipping/ValidateCepService";
 import CepValidator from "../../utils/cepValidator";
 import { priceOrderItems } from "../../services/product/resolve-purchase-line";
 import { quoteStoreBox } from "../../services/shipping/quote-shipping";
-import { pickShippingOptions } from "../../services/shipping/pick-shipping-options";
+import {
+  pickShippingOptions,
+  ShippingOption,
+} from "../../services/shipping/pick-shipping-options";
 
 class ValidateCepController {
   async handle(req: Request, res: Response) {
@@ -39,10 +42,11 @@ class ValidateCepController {
           .status(400)
           .json({ success: false, message: priced.message });
       }
-
+      let quotess: ShippingOption[] = [];
       let shipping: ReturnType<typeof pickShippingOptions> = [];
       try {
         const quotes = await quoteStoreBox(address.zipCode, priced.total);
+        quotess = quotes;
         shipping = pickShippingOptions(quotes);
       } catch (error) {
         console.error(error);
@@ -60,6 +64,7 @@ class ValidateCepController {
           zipCode: address.zipCode,
           ibgeCode: address.ibgeCode,
           shipping,
+          quotess,
         },
       });
     } catch (error) {
