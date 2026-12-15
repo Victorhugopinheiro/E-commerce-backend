@@ -12,6 +12,10 @@ import AsaasPaymentClient, {
 } from "./asaas-payment-client";
 import CardInstallmentService from "./card-installment-service";
 import { removePurchasedLines } from "./remove-purchased-lines";
+import {
+  notifyOrderCreated,
+  PixEmailDetails,
+} from "../mail/notify-order-email";
 import PrepareCheckoutService, {
   CheckoutAccount,
   CheckoutEvaluation,
@@ -61,6 +65,15 @@ type CardRead =
 
 function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function pixNotice(
+  encodedImage?: string,
+  payload?: string,
+  expirationDate?: string
+): PixEmailDetails | undefined {
+  if (!encodedImage || !payload || !expirationDate) return undefined;
+  return { encodedImage, payload, expirationDate };
 }
 
 function digits(value: unknown) {
@@ -482,6 +495,10 @@ class CreateOrderAsaasService {
     order.pixQrCodeId = qr.data.id;
     await order.save();
     await this.clearOrderLines(cartShopper, order.items);
+    await notifyOrderCreated(
+      String(order._id),
+      pixNotice(qr.data.encodedImage, qr.data.payload, qr.data.expirationDate)
+    );
 
     return {
       success: true as const,
@@ -595,6 +612,10 @@ class CreateOrderAsaasService {
     }
     await order.save();
     await this.clearOrderLines(cartShopper, order.items);
+    await notifyOrderCreated(
+      String(order._id),
+      pixNotice(view.encodedImage, view.payload, view.expirationDate)
+    );
 
     return { success: true as const, ...view, guestId };
   }

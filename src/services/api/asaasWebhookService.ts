@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import orderModel from "../../model/orderModel";
 import asaasProcessedWebhooksModel from "../../model/asaas_processed_webhooksModel";
 import purchaseIdentityModel from "../../model/purchaseIdentityModel";
+import { notifyOrderPaid } from "../mail/notify-order-email";
 
 interface AsaasWebhookPayload {
   eventId: string;
@@ -80,6 +81,7 @@ class AsaasWebhookService {
         order.status = "confirmed";
         order.paymentStatus = "paid";
         await order.save();
+        await notifyOrderPaid(String(order._id));
       }
       return { success: true };
     }
@@ -90,6 +92,7 @@ class AsaasWebhookService {
         order.status = "confirmed";
         order.paymentStatus = "paid";
         await order.save();
+        await notifyOrderPaid(String(order._id));
       }
       return { success: true };
     }
