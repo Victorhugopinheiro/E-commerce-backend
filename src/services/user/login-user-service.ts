@@ -28,7 +28,10 @@ class LoginUserService {
       const passwordMatch = await bcrypt.compare(password, user.password);
 
       if (passwordMatch) {
-        const token = generateToken({ id: user._id, email: user.email });
+        const token = generateToken({
+          id: user._id.toString(),
+          email: user.email,
+        });
 
         return {
           success: true,
