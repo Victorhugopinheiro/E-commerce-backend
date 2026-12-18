@@ -11,9 +11,9 @@ export interface ShowcaseItem {
 
 export interface HomeShowcase {
   bestsellers: ShowcaseItem[];
-  gtaVi: ShowcaseItem[];
-  marvel: ShowcaseItem[];
-  dc: ShowcaseItem[];
+  marvelandDC: ShowcaseItem[];
+  harryPotter: ShowcaseItem[];
+  latest: ShowcaseItem[];
 }
 
 type LeanShowcaseProduct = {
@@ -111,14 +111,14 @@ function toShowcaseItem(product: LeanShowcaseProduct): ShowcaseItem | null {
 
 class HomeShowcaseService {
   async execute(): Promise<HomeShowcase> {
-    const [bestsellers, gtaVi, marvel, dc] = await Promise.all([
+    const [bestsellers, marvelandDC, harryPotter, latest] = await Promise.all([
       this.list({ bestseller: true }),
-      this.list({ franchise: { $in: ["GTA VI", "GTAVI"] } }),
-      this.list({ franchise: "Marvel" }),
-      this.list({ franchise: "DC" }),
+      this.list({ franchise: { $in: ["Marvel", "DC"] } }),
+      this.list({ franchise: "HarryPotter" }),
+      this.list({}),
     ]);
 
-    return { bestsellers, gtaVi, marvel, dc };
+    return { bestsellers, marvelandDC, harryPotter, latest };
   }
 
   private async list(filter: Record<string, unknown>): Promise<ShowcaseItem[]> {
@@ -131,7 +131,7 @@ class HomeShowcaseService {
           { "models.price": { $type: "number" } },
         ],
       })
-      .sort({ date: -1, _id: 1 })
+      .sort({ date: -1, _id: -1 })
       .limit(SHOWCASE_LIMIT)
       .select("name price image models")
       .lean<LeanShowcaseProduct[]>();

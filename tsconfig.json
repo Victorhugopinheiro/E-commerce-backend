@@ -23,6 +23,8 @@
     // "noUncheckedSideEffectImports": true,
     // "moduleDetection": "force"
   },
+  "include": ["src/**/*"],
+  "exclude": ["dist", "node_modules"],
   "ts-node": {
     "files": true
   }

@@ -2,7 +2,7 @@
 import type { Shopper } from "../shopper";
 
 export interface AdminJwtPayload {
-  userId: string;
+  id: string;
   email: string;
 }
 
