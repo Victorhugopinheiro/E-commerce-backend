@@ -3,10 +3,13 @@ import { randomUUID } from "crypto";
 import jwt from "jsonwebtoken";
 import userModel from "../model/userModel";
 import { Shopper } from "../types/shopper";
+import { clearAuthCookie } from "../lib/cookies";
+import { passwordChangedAfterToken } from "../lib/session-revocation";
 
 interface TokenPayload {
   id?: string;
   email?: string;
+  iat?: number;
 }
 
 export const resolveBuyer = async (
@@ -24,6 +27,8 @@ export const resolveBuyer = async (
       ) as TokenPayload;
 
       if (!decoded.id) {
+        clearAuthCookie(res);
+        console.log("decoded.id", decoded.id);
         return res.status(401).json({
           message: "Token de autenticação não fornecido ou mal formatado.",
         });
@@ -31,7 +36,16 @@ export const resolveBuyer = async (
 
       const user = await userModel.findById(decoded.id);
       if (!user) {
+        console.log("user", user);
         return res.status(401).json({ message: "Usuário não encontrado." });
+      }
+
+      if (passwordChangedAfterToken(user.passwordChangedAt, decoded.iat)) {
+        console.log("passwordChangedAfterToken");
+        clearAuthCookie(res);
+        return res
+          .status(401)
+          .json({ message: "Sessão expirada. Faça login novamente." });
       }
 
       const shopper: Shopper = {

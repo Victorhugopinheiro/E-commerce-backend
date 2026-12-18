@@ -9,11 +9,15 @@ import UserLogoutController from "../controllers/user/logout-user-controller";
 import { authMiddleware } from "../middleware/adminMiddlewere";
 import LogoutAdmingController from "../controllers/user/logout-admin-controller";
 import AdminDetailController from "../controllers/user/admin-detail-controller";
+import ForgotPasswordController from "../controllers/user/forgot-password-controller";
+import ResetPasswordController from "../controllers/user/reset-password-controller";
 
 const router = Router();
 
 router.post("/register", new RegisterUserController().handle);
 router.post("/login", new LoginUserController().handle);
+router.post("/forgot-password", new ForgotPasswordController().handle);
+router.post("/reset-password", new ResetPasswordController().handle);
 router.post("/admin", new AdminUserController().handle);
 router.get(
   "/userDetails",
